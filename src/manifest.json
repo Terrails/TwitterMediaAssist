@@ -1,26 +1,27 @@
 {
-  "manifest_version": 2,
+  "manifest_version": 3,
   "name": "Twitter Media Assist",
   "description": "For your better Twitter media experience.",
-  "version": "3.3.1",
+  "version": "3.3.3",
+  "minimum_chrome_version": "116",
   "browser_specific_settings": {
     "gecko": {
       "id": "rectifying@gmail.com"
     }
   },
   "permissions": [
+    "storage",
+    "downloads",
+    "tabs",
+    "offscreen"
+  ],
+  "host_permissions": [
     "*://x.com/*",
     "*://*.x.com/*",
     "*://twitter.com/*",
     "*://*.twitter.com/*",
     "*://*.twimg.com/*",
-    "*://video.twimg.com/*",
-    "storage",
-    "downloads",
-    "tabs",
-    "webRequest",
-    "scripting",
-    "webRequestBlocking"
+    "*://video.twimg.com/*"
   ],
   "icons": {
     "16": "icon_bitty.png",
@@ -29,6 +30,20 @@
     "128": "icon_large.png"
   },
   "content_scripts": [
+    {
+      "matches": [
+        "*://twitter.com/*",
+        "*://mobile.twitter.com/*",
+        "*://x.com/*",
+        "*://*.x.com/*"
+      ],
+      "js": [
+        "twitter_video_downloader.js",
+        "inject.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
     {
       "matches": [
         "*://twitter.com/*",
@@ -57,26 +72,29 @@
       "js": [
         "browser-polyfill.min.js",
         "jquery-3.3.1.min.js",
-        "inject.js",
         "twitter_video_assist_client.js",
         "twitter_video_downloader.js"
       ]
     }
   ],
   "web_accessible_resources": [
-    "inject.js",
-    "twitter_video_downloader.js"
+    {
+      "resources": [
+        "inject.js",
+        "twitter_video_downloader.js"
+      ],
+      "matches": [
+        "*://twitter.com/*",
+        "*://mobile.twitter.com/*",
+        "*://x.com/*",
+        "*://*.x.com/*"
+      ]
+    }
   ],
   "options_ui": {
     "page": "options.html"
   },
   "background": {
-    "scripts": [
-      "browser-polyfill.min.js",
-      "inject.js",
-      "twitter_video_downloader.js",
-      "content.js",
-      "twitter_video_assist_server.js"
-    ]
+    "service_worker": "twitter_video_assist_server.js"
   }
 }

@@ -1,19 +1,6 @@
 
-//appends our injections to the page
-const downloaderScript = document.createElement('script');
-downloaderScript.src = chrome.runtime.getURL('twitter_video_downloader.js');
-downloaderScript.onload = () => {
-  downloaderScript.remove();
-
-  const interceptorScript = document.createElement('script');
-  interceptorScript.src = chrome.runtime.getURL('inject.js');
-  interceptorScript.onload = () => interceptorScript.remove();
-  (document.head || document.documentElement).appendChild(interceptorScript);
-};
-
-(document.head || document.documentElement).appendChild(downloaderScript);
-
-
+//the page level interceptor (inject.js) is registered as a MAIN world content
+//script in the manifest, so nothing has to be appended to the page here
 
 //receive messages from the injected script and send them to our listeners
 window.addEventListener('message', (event) => {
