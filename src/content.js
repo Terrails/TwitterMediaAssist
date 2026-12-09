@@ -214,7 +214,18 @@
   // UI
   // ---------------------------------------------------------------------------
 
-  const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15l-.02 3.51c0 1.38-1.12 2.49-2.5 2.49H5.5C4.11 21 3 19.88 3 18.5V15h2v3.5c0 .28.22.5.5.5h12.98c.28 0 .5-.22.5-.5L19 15h2zm-9 1l5.7-5.7-1.41-1.42L13 12.18V2.59h-2v9.59L7.7 8.88 6.29 10.3 12 16z"/></svg>';
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const ICON_PATH = 'M21 15l-.02 3.51c0 1.38-1.12 2.49-2.5 2.49H5.5C4.11 21 3 19.88 3 18.5V15h2v3.5c0 .28.22.5.5.5h12.98c.28 0 .5-.22.5-.5L19 15h2zm-9 1l5.7-5.7-1.41-1.42L13 12.18V2.59h-2v9.59L7.7 8.88 6.29 10.3 12 16z';
+
+  function makeIcon() {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', ICON_PATH);
+    svg.appendChild(path);
+    return svg;
+  }
 
   function makeButton(onClick) {
     const button = document.createElement('button');
@@ -222,7 +233,7 @@
     button.className = 'tma-btn';
     button.title = 'Download media (right-click for options)';
     button.setAttribute('aria-label', 'Download media');
-    button.innerHTML = ICON;
+    button.appendChild(makeIcon());
     // Keep clicks from reaching X, which would open the post.
     const swallow = (e) => { e.preventDefault(); e.stopPropagation(); };
     button.addEventListener('pointerdown', (e) => e.stopPropagation());
