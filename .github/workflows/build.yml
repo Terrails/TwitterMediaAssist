@@ -1,0 +1,95 @@
+name: Build extension
+
+# Every push and pull request: lint the extension and build installable files
+# (attached to the run as an artifact).
+# Tags like v4.0.0: also sign the Firefox build through addons.mozilla.org
+# (when the AMO_JWT_ISSUER / AMO_JWT_SECRET secrets are set) and publish a
+# GitHub release with the files.
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Read version
+        id: version
+        run: echo "version=$(jq -r .version src/manifest.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Check tag matches manifest version
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::Tag $TAG does not match manifest version $VERSION"
+            exit 1
+          fi
+
+      - name: Lint
+        run: npx --yes web-ext@8 lint --source-dir src
+
+      - name: Build
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          npx --yes web-ext@8 build --source-dir src --artifacts-dir dist \
+            --filename "twitter-media-assist-$VERSION-chrome.zip"
+          # Same contents; Firefox expects .xpi. Unsigned, so it only installs
+          # permanently where signatures can be turned off (Developer Edition,
+          # Nightly, ESR); release Firefox can load it from about:debugging.
+          cp "dist/twitter-media-assist-$VERSION-chrome.zip" "dist/twitter-media-assist-$VERSION-firefox-unsigned.xpi"
+
+      - name: Sign for Firefox
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ -z "$AMO_JWT_ISSUER" ] || [ -z "$AMO_JWT_SECRET" ]; then
+            echo "::warning::AMO_JWT_ISSUER / AMO_JWT_SECRET not set: skipping Firefox signing"
+            exit 0
+          fi
+          mkdir -p signed
+          npx --yes web-ext@8 sign --source-dir src --artifacts-dir signed \
+            --channel unlisted --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"
+          mv signed/*.xpi "dist/twitter-media-assist-$VERSION-firefox.xpi"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: twitter-media-assist-${{ steps.version.outputs.version }}
+          path: dist/*
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes
