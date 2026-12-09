@@ -1,0 +1,32 @@
+.tma-wrap { display: flex; align-items: center; }
+
+.tma-btn {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  color: var(--tma-color, rgb(113, 118, 123));
+  transition: background-color .2s, color .2s, opacity .2s;
+}
+.tma-btn svg { width: 18.75px; height: 18.75px; fill: currentColor; }
+.tma-btn:hover, .tma-btn:focus-visible { color: rgb(29, 155, 240); background-color: rgba(29, 155, 240, .1); }
+.tma-btn.tma-busy { pointer-events: none; animation: tma-pulse 1s ease-in-out infinite; }
+.tma-btn.tma-done { color: rgb(0, 186, 124); }
+.tma-btn.tma-error { color: rgb(244, 33, 46); }
+
+.tma-floating {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 10;
+  background-color: rgba(0, 0, 0, .6);
+  color: #fff;
+}
+.tma-floating:hover { background-color: rgba(0, 0, 0, .8); color: #fff; }
+
+@keyframes tma-pulse { 50% { opacity: .15; } }

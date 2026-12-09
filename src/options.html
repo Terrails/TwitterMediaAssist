@@ -1,27 +1,36 @@
 <!DOCTYPE html>
 <html>
-
 <head>
-	<title>Twitter Video Assist Option Page</title>
-	<meta charset="utf-8">
+  <meta charset="utf-8">
+  <title>Twitter Media Assist options</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; margin: 16px; min-width: 320px; }
+    fieldset { border: 0; padding: 0; margin: 0 0 14px; }
+    legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
+    label { display: flex; gap: 8px; align-items: center; padding: 2px 0; }
+    .hint { color: #666; font-size: 12.5px; margin: 0 0 0 24px; }
+    #status { height: 18px; color: #00a36c; }
+  </style>
 </head>
-
 <body>
-	<label> - I want to specify download path and file name <input type="checkbox" id="specific">
-		<br> - I want to download readable file name <input type="checkbox" id="readable">
-		<br>
-		<br>
-	</label>
-	<label> - I want to save Twitter GIF as <input type="checkbox" id="gifasgif"> GIF, <input type="checkbox"
-			id="gifasmp4"> MP4. <br>
-	</label>
-	<p></p>
-	<label> - I want to hide view count <input type="checkbox" id="view_count"><br>
-	</label>
-	<p></p>
-	<div id="status" style="height: 16px">&nbsp</div>
-	<script src="browser-polyfill.min.js"></script>
-	<script src="options.js"></script>
+  <fieldset>
+    <legend>Save GIFs as</legend>
+    <label><input type="radio" name="gifFormat" value="mp4"> MP4 (the original file, small)</label>
+    <label><input type="radio" name="gifFormat" value="gif"> GIF (converted, larger)</label>
+    <label><input type="radio" name="gifFormat" value="both"> Both</label>
+  </fieldset>
+  <fieldset>
+    <legend>Quoted posts</legend>
+    <label><input type="checkbox" id="includeQuoted"> Include media from quoted posts</label>
+    <p class="hint">When off, only the post's own media is downloaded, or the quoted post's if the post has none</p>
+  </fieldset>
+  <fieldset>
+    <legend>Saving</legend>
+    <label><input type="checkbox" id="askWhereToSave"> Ask where to save each file</label>
+    <label><input type="checkbox" id="readableFilenames"> Readable file names</label>
+    <p class="hint">user-postId-1.jpg instead of X's media names</p>
+  </fieldset>
+  <div id="status"></div>
+  <script src="options.js"></script>
 </body>
-
 </html>
