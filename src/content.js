@@ -86,13 +86,18 @@
   function itemsFromStorePost(post) {
     const items = [];
     for (const media of post.media) {
+      let item = null;
       if (media.type === 'photo' && media.mediaUrl) {
-        items.push(photoItem(media.mediaUrl));
+        item = photoItem(media.mediaUrl);
       } else if (media.type === 'video' || media.type === 'animated_gif') {
         const url = bestMp4(media.variants) || (media.type === 'animated_gif' ? gifFromThumb(media.mediaUrl) : null);
-        if (url) items.push({ type: media.type, url, ext: 'mp4', original: fileStem(url) });
+        if (url) item = { type: media.type, url, ext: 'mp4', original: fileStem(url) };
         else console.warn(TAG, 'no MP4 found for a video in post', post.id);
       }
+      if (!item) continue;
+      // Media reused from another post is named after that post.
+      if (media.origin && media.origin.id !== post.id) item.origin = media.origin;
+      items.push(item);
     }
     return withNames(items, post.user || 'unknown', post.id);
   }
@@ -122,14 +127,20 @@
     return withNames(items, link ? link.user : 'unknown', postId);
   }
 
+  /**
+   * Readable names: user-postId, plus -n when the post has several items. Media
+   * reused from another post (item.origin) is named after that post instead:
+   * originUser-originId, plus -n when it is the origin's 2nd, 3rd ... item.
+   */
   function withNames(items, user, postId) {
     const many = items.length > 1;
-    return items.map((item, i) => ({
-      type: item.type,
-      url: item.url,
-      ext: item.ext,
-      names: { readable: `${user}-${postId}${many ? `-${i + 1}` : ''}`, original: item.original },
-    }));
+    return items.map((item, i) => {
+      const { origin } = item;
+      const readable = origin
+        ? `${origin.user || 'unknown'}-${origin.id}${origin.index > 1 ? `-${origin.index}` : ''}`
+        : `${user}-${postId}${many ? `-${i + 1}` : ''}`;
+      return { type: item.type, url: item.url, ext: item.ext, names: { readable, original: item.original } };
+    });
   }
 
   /**
@@ -273,12 +284,31 @@
   }
 
   /**
-   * A post's own permalink: the first plain /user/status/id link inside it that
-   * isn't the quoted post's. On a post's own page the quoted post (and the link
-   * wrapping it, which sits outside the nested <article>) comes before the
-   * post's timestamp link, so IDs seen inside the quoted post are skipped.
+   * A post's own permalink: its timestamp link, outside any quoted post. Other
+   * status links can come first: media reused from another post shows that
+   * post's author (avatar and name) in its bottom-left corner, linking to that
+   * post, and on a post's own page the timestamp sits below the media. X marks the timestamp with a tooltip (it shows the full
+   * date), on the post's own page also with aria-current="page"; older layouts
+   * wrapped a <time> in it.
+   *
+   * Without a timestamp, the first plain status link that isn't the quoted
+   * post's. On a post's own page the quoted post (and the link wrapping it,
+   * which sits outside the nested <article>) comes before the post's timestamp
+   * link, so IDs seen inside the quoted post are skipped.
    */
+  const TIMESTAMP_LINK_SELECTOR = [
+    'a[href*="/status/"][aria-current="page"]',
+    'a[href*="/status/"][data-base-ui-tooltip-trigger]',
+    'a[href*="/status/"]:has(time)',
+  ].join(', ');
+
   function permalinkOf(article) {
+    for (const a of article.querySelectorAll(TIMESTAMP_LINK_SELECTOR)) {
+      if (a.closest('article') !== article) continue;
+      const m = new URL(a.href, location.href).pathname.match(STATUS_PATH_RE);
+      if (m) return { user: m[1], id: m[2] };
+    }
+
     const quotedIds = new Set();
     for (const a of article.querySelectorAll(':scope article a[href*="/status/"]')) {
       const m = new URL(a.href, location.href).pathname.match(/\/status\/(\d+)/);

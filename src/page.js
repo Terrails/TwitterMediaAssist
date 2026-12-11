@@ -73,10 +73,33 @@
   }
 
   function screenNameOf(source, tweet) {
-    const user = unwrapUser(source, field(source, field(source, tweet, 'core'), 'user_results'));
+    return userScreenName(source, field(source, field(source, tweet, 'core'), 'user_results'));
+  }
+
+  /** UserResults -> screen name */
+  function userScreenName(source, userResults) {
+    const user = unwrapUser(source, userResults);
     return field(source, field(source, user, 'core'), 'screen_name')
       || field(source, field(source, user, 'legacy'), 'screen_name')
       || null;
+  }
+
+  /**
+   * Where a media item was first posted. A post can reuse media from another
+   * post (X then shows that post's author in the media's bottom-left corner,
+   * linking to it); its expanded_url points to that
+   * post: https://x.com/USER/status/ID/video/N. For a post's own media it points
+   * to the post itself, which the content script ignores.
+   */
+  function originOf(source, entity) {
+    const url = field(source, entity, 'expanded_url');
+    const m = typeof url === 'string' && url.match(/\/([^/?#]+)\/status\/(\d+)(?:\/(?:photo|video)\/(\d+))?/);
+    const id = (m && m[2]) || field(source, entity, 'source_status_id_str') || null;
+    if (!id) return null;
+    const info = field(source, entity, 'additional_media_info');
+    const user = userScreenName(source, field(source, field(source, info, 'source_user'), 'user_results'))
+      || (m && m[1] !== 'i' ? m[1] : null);
+    return { id, user, index: m && m[3] ? Number(m[3]) : null };
   }
 
   function unwrapUser(source, record) {
@@ -100,6 +123,7 @@
         type: field(source, entity, 'type'),
         mediaUrl: field(source, entity, 'media_url_https'),
         variants,
+        origin: originOf(source, entity),
       };
     });
   }
